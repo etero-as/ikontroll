@@ -1,8 +1,9 @@
 rules_version = '2';
 
 // Client access is limited to company admins.
-// users/{uid}.adminCompanyIds lists companies where companyIds contains
-// { companyId, roles: ['admin', ...] }. Learner pages keep working: they use
+// Admin membership is users/{uid}.companyIds[i] == { companyId, roles: ['admin', ...] }.
+// Rules cannot loop, so the first 16 memberships are checked. A plain company id
+// string (customer login) is not an admin. Learner pages keep working: they use
 // download URLs, which carry a token and do not go through these rules.
 service firebase.storage {
   match /b/{bucket}/o {
@@ -11,12 +12,37 @@ service firebase.storage {
         && companyId is string
         && companyId.size() > 0
         && companyId.size() < 128
-        && adminCompanyIds().hasAny([companyId]);
+        && hasAdminMembership(companyId);
     }
 
-    function adminCompanyIds() {
-      return firestore.get(/databases/(default)/documents/users/$(request.auth.uid))
-        .data.get('adminCompanyIds', []);
+    function hasAdminMembership(companyId) {
+      let ids = firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.get('companyIds', []);
+      return ids is list && (
+        isAdminAt(ids, 0, companyId)
+        || isAdminAt(ids, 1, companyId)
+        || isAdminAt(ids, 2, companyId)
+        || isAdminAt(ids, 3, companyId)
+        || isAdminAt(ids, 4, companyId)
+        || isAdminAt(ids, 5, companyId)
+        || isAdminAt(ids, 6, companyId)
+        || isAdminAt(ids, 7, companyId)
+        || isAdminAt(ids, 8, companyId)
+        || isAdminAt(ids, 9, companyId)
+        || isAdminAt(ids, 10, companyId)
+        || isAdminAt(ids, 11, companyId)
+        || isAdminAt(ids, 12, companyId)
+        || isAdminAt(ids, 13, companyId)
+        || isAdminAt(ids, 14, companyId)
+        || isAdminAt(ids, 15, companyId)
+      );
+    }
+
+    function isAdminAt(ids, index, companyId) {
+      return ids.size() > index
+        && ids[index] is map
+        && ids[index].get('companyId', '') == companyId
+        && ids[index].get('roles', []) is list
+        && ids[index].get('roles', []).hasAny(['admin']);
     }
 
     function courseCompanyId(courseId) {
