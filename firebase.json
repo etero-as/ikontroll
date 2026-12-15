@@ -1,7 +1,10 @@
 {
-  "storage": {
-    "rules": "storage.rules"
-  },
+  "storage": [
+    {
+      "bucket": "internkontroll-8e12a.firebasestorage.app",
+      "rules": "storage.rules"
+    }
+  ],
   "hosting": {
     "source": ".",
     "ignore": [
