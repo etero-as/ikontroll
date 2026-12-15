@@ -95,6 +95,6 @@ Before merging to `main`:
 
 ## Future Upgrades
 - **Next.js 16**: Wait for Firebase Frameworks official support announcement
-- **Node.js Runtime**: Currently Node 20; will be deprecated 2026-10-30 (plan upgrade to Node 22)
+- **Node.js Runtime**: Node 22 (`engines.node` in package.json, which Firebase Hosting copies into the SSR function, and `node-version` in the deploy workflow). Node 20 was decommissioned on 2026-10-30 and can no longer be deployed. Node 22 can be deployed until 2027-10-31.
 - **firebase-functions**: Update when Firebase provides Next.js 16 support
 

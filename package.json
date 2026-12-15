@@ -2,6 +2,9 @@
   "name": "portal",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": "22"
+  },
   "_comments": {
     "critical_versions": "DO NOT upgrade next, eslint, eslint-config-next, firebase-admin without checking DEPLOYMENT.md",
     "next": "Max 15.5.14 - Firebase Frameworks preview only supports Next.js 12-15.0. Next 16+ causes 500 errors in Cloud Run production",
