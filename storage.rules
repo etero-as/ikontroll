@@ -1,0 +1,92 @@
+rules_version = '2';
+
+// Client access is limited to company admins.
+// users/{uid}.adminCompanyIds lists companies where companyIds contains
+// { companyId, roles: ['admin', ...] }. Learner pages keep working: they use
+// download URLs, which carry a token and do not go through these rules.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isCompanyAdmin(companyId) {
+      return request.auth != null
+        && companyId is string
+        && companyId.size() > 0
+        && companyId.size() < 128
+        && adminCompanyIds().hasAny([companyId]);
+    }
+
+    function adminCompanyIds() {
+      return firestore.get(/databases/(default)/documents/users/$(request.auth.uid))
+        .data.get('adminCompanyIds', []);
+    }
+
+    function courseCompanyId(courseId) {
+      return firestore.get(/databases/(default)/documents/courses/$(courseId)).data.companyId;
+    }
+
+    function isImage() {
+      return request.resource.size > 0
+        && request.resource.size < 25 * 1024 * 1024
+        && request.resource.contentType.matches('^image/(jpeg|jpg|png|gif|webp|avif|heic|heif|bmp)$');
+    }
+
+    function isVideo() {
+      return request.resource.size > 0
+        && request.resource.size < 1024 * 1024 * 1024
+        && request.resource.contentType.matches('^video/.+$');
+    }
+
+    function isPdfOrWord() {
+      return request.resource.size > 0
+        && request.resource.size < 50 * 1024 * 1024
+        && (
+          request.resource.contentType == 'application/pdf'
+          || request.resource.contentType == 'application/msword'
+          || request.resource.contentType == 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        );
+    }
+
+    function safeName(name) {
+      return name.matches('^[A-Za-z0-9._-]{1,180}$');
+    }
+
+    // Media library: companies/{companyId}/media/{file}
+    match /companies/{companyId}/media/{fileName} {
+      allow get: if isCompanyAdmin(companyId);
+      allow create, update: if isCompanyAdmin(companyId)
+        && safeName(fileName)
+        && (isImage() || isVideo() || isPdfOrWord());
+      allow delete: if isCompanyAdmin(companyId);
+    }
+
+    // Diploma logo and signature.
+    match /diplomas/{companyId}/{fileName} {
+      allow get: if isCompanyAdmin(companyId);
+      allow create, update: if isCompanyAdmin(companyId)
+        && fileName.matches('^(logo\\.[A-Za-z0-9]{1,8}|signature\\.png)$')
+        && isImage();
+      allow delete: if isCompanyAdmin(companyId);
+    }
+
+    // Course cover and module media. Ownership comes from the course document.
+    match /courses/{courseId}/cover.jpg {
+      allow get: if isCompanyAdmin(courseCompanyId(courseId));
+      allow create, update: if isCompanyAdmin(courseCompanyId(courseId)) && isImage();
+      allow delete: if isCompanyAdmin(courseCompanyId(courseId));
+    }
+
+    match /courses/{courseId}/modules/{moduleId}/{kind}/{fileName} {
+      allow get: if isCompanyAdmin(courseCompanyId(courseId));
+      allow create, update: if isCompanyAdmin(courseCompanyId(courseId))
+        && safeName(moduleId)
+        && safeName(fileName)
+        && (
+          (kind == 'images' && isImage())
+          || (kind == 'videos' && isVideo())
+          || (kind == 'documents' && request.resource.contentType == 'application/pdf'
+            && request.resource.size > 0
+            && request.resource.size < 50 * 1024 * 1024)
+        );
+      allow delete: if isCompanyAdmin(courseCompanyId(courseId));
+    }
+  }
+}
