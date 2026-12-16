@@ -30,13 +30,14 @@ The project uses GitHub Actions to automatically deploy to Firebase Hosting and 
 
 ## Version Constraints & Why
 
-### Critical: Next.js 15.5.14 (not 16+)
+### Critical: Next.js 15.5.29 (not 16+)
 - **Reason**: Firebase Frameworks preview does not support Next.js 16+
+- **Patches**: 15.x patch releases are allowed and carry security fixes; keep `eslint-config-next` on the same version
 - **Issue**: Next.js 16 introduces breaking changes in config format and runtime behavior
 - **Risk**: Next.js 16 deployments fail silently (500 errors in prod)
 - **Status**: Firebase team is working on 16 support; upgrade when officially announced
 
-### Critical: eslint 9.39.4 & eslint-config-next 15.5.14
+### Critical: eslint 9.39.5 & eslint-config-next 15.5.29
 - **Reason**: Must match Next.js version
 - **Issue**: eslint 10+ requires different flat config format
 - **Config**: `eslint.config.mjs` uses `FlatCompat` wrapper for Next 15 compatibility
@@ -76,7 +77,7 @@ Before merging to `main`:
 - [ ] Code builds locally: `npm run build`
 - [ ] No ESLint errors (not just warnings)
 - [ ] `.env.local` has required vars for local testing
-- [ ] No package.json version changes to `next`, `eslint`, `eslint-config-next` unless Firebase Frameworks officially supports it
+- [ ] No major version changes to `next`, `eslint`, `eslint-config-next` unless Firebase Frameworks officially supports it (15.x patches are fine)
 
 ## Troubleshooting
 

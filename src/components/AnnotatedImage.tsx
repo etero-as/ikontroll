@@ -1,3 +1,6 @@
+'use client';
+
+import { useState } from 'react';
 import type { AnnotationShape } from '@/types/course';
 
 interface Props {
@@ -5,6 +8,12 @@ interface Props {
   alt: string;
   annotations?: AnnotationShape[];
   className?: string;
+}
+
+interface MeasuredImage {
+  src: string;
+  w: number;
+  h: number;
 }
 
 function arrowheadPoints(
@@ -18,11 +27,25 @@ function arrowheadPoints(
   return `${x2},${y2} ${p1x},${p1y} ${p2x},${p2y}`;
 }
 
+/** Fabric paths are stored in normalized 0–1 image space. Scale each coordinate into pixels. */
+function scalePath(path: string, w: number, h: number): string {
+  return path.replace(/(-?\d+\.?\d*)/g, (num, _group, offset: number, source: string) => {
+    const count = (source.slice(0, offset).match(/\d+\.?\d*/g) || []).length;
+    const value = parseFloat(num);
+    return String(count % 2 === 0 ? value * w : value * h);
+  });
+}
+
 /**
- * Displays an image with optional non-destructive annotation overlay.
+ * Displays an image with an optional annotation overlay.
+ * The image keeps its own aspect ratio (same as object-contain). The overlay
+ * uses the image's pixel size as its viewBox so shapes stay aligned with it
+ * instead of stretching to the card.
  */
 export default function AnnotatedImage({ src, alt, annotations, className }: Props) {
-  const hasAnnotations = annotations && annotations.length > 0;
+  const [measured, setMeasured] = useState<MeasuredImage | null>(null);
+  const size = measured?.src === src ? measured : null;
+  const hasAnnotations = Boolean(annotations && annotations.length > 0 && size);
 
   return (
     <div
@@ -30,55 +53,64 @@ export default function AnnotatedImage({ src, alt, annotations, className }: Pro
       role="img"
       aria-label={alt}
     >
-      {/* Background: the image */}
-      <div
-        className="absolute inset-0"
-        style={{
-          backgroundImage: `url(${JSON.stringify(src)})`,
-          backgroundSize: '100% 100%',
-          backgroundPosition: '0% 0%',
-          backgroundRepeat: 'no-repeat',
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={src}
+        alt=""
+        aria-hidden
+        draggable={false}
+        className="absolute inset-0 h-full w-full object-contain"
+        onLoad={(event) => {
+          const img = event.currentTarget;
+          if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+            setMeasured({ src, w: img.naturalWidth, h: img.naturalHeight });
+          }
         }}
       />
 
-      {/* SVG annotation overlay */}
-      {hasAnnotations && (
+      {hasAnnotations && size && annotations && (
         <svg
-          viewBox="0 0 1 1"
-          preserveAspectRatio="none"
-          className="absolute inset-0 h-full w-full"
+          viewBox={`0 0 ${size.w} ${size.h}`}
+          preserveAspectRatio="xMidYMid meet"
+          className="pointer-events-none absolute inset-0 h-full w-full"
           xmlns="http://www.w3.org/2000/svg"
         >
           {annotations.map((shape) => {
-            const lw = shape.strokeWidth;
+            const stroke = shape.strokeWidth * Math.min(size.w, size.h);
             if (shape.type === 'arrow') {
-              const headLen = Math.max(lw * 3.5, 0.015);
+              const x1 = shape.x1 * size.w;
+              const y1 = shape.y1 * size.h;
+              const x2 = shape.x2 * size.w;
+              const y2 = shape.y2 * size.h;
+              const headLen = Math.max(stroke * 3.5, Math.min(size.w, size.h) * 0.015);
               return (
                 <g key={shape.id}>
                   <path
-                    d={`M${shape.x1},${shape.y1} L${shape.x2},${shape.y2}`}
+                    d={`M${x1},${y1} L${x2},${y2}`}
                     stroke={shape.color}
-                    strokeWidth={lw}
+                    strokeWidth={stroke}
                     strokeLinecap="round"
                     fill="none"
                   />
                   <polygon
-                    points={arrowheadPoints(shape.x1, shape.y1, shape.x2, shape.y2, headLen)}
+                    points={arrowheadPoints(x1, y1, x2, y2, headLen)}
                     fill={shape.color}
                   />
                 </g>
               );
             }
             if (shape.type === 'circle') {
-              const radius = Math.sqrt((shape.x2 - shape.x1) ** 2 + (shape.y2 - shape.y1) ** 2);
+              const cx = shape.x1 * size.w;
+              const cy = shape.y1 * size.h;
+              const radius = Math.hypot((shape.x2 - shape.x1) * size.w, (shape.y2 - shape.y1) * size.h);
               return (
                 <circle
                   key={shape.id}
-                  cx={shape.x1}
-                  cy={shape.y1}
+                  cx={cx}
+                  cy={cy}
                   r={radius}
                   stroke={shape.color}
-                  strokeWidth={lw}
+                  strokeWidth={stroke}
                   fill={shape.fill || 'none'}
                 />
               );
@@ -87,9 +119,9 @@ export default function AnnotatedImage({ src, alt, annotations, className }: Pro
               return (
                 <path
                   key={shape.id}
-                  d={shape.path}
+                  d={scalePath(shape.path, size.w, size.h)}
                   stroke={shape.color}
-                  strokeWidth={lw}
+                  strokeWidth={stroke}
                   fill="none"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -97,12 +129,12 @@ export default function AnnotatedImage({ src, alt, annotations, className }: Pro
               );
             }
             if (shape.type === 'text') {
-              const fontSize = shape.fontSize ?? 0.03;
+              const fontSize = (shape.fontSize ?? 0.03) * Math.min(size.w, size.h);
               return (
                 <text
                   key={shape.id}
-                  x={shape.x1}
-                  y={shape.y1}
+                  x={shape.x1 * size.w}
+                  y={shape.y1 * size.h}
                   fill={shape.fill || shape.color}
                   fontSize={fontSize}
                   fontFamily="Inter, sans-serif"
@@ -115,12 +147,12 @@ export default function AnnotatedImage({ src, alt, annotations, className }: Pro
             return (
               <rect
                 key={shape.id}
-                x={Math.min(shape.x1, shape.x2)}
-                y={Math.min(shape.y1, shape.y2)}
-                width={Math.abs(shape.x2 - shape.x1)}
-                height={Math.abs(shape.y2 - shape.y1)}
+                x={Math.min(shape.x1, shape.x2) * size.w}
+                y={Math.min(shape.y1, shape.y2) * size.h}
+                width={Math.abs(shape.x2 - shape.x1) * size.w}
+                height={Math.abs(shape.y2 - shape.y1) * size.h}
                 stroke={shape.color}
-                strokeWidth={lw}
+                strokeWidth={stroke}
                 fill={shape.fill || 'none'}
               />
             );
