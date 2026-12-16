@@ -43,11 +43,12 @@ The project uses GitHub Actions to automatically deploy to Firebase Hosting and 
 - **Config**: `eslint.config.mjs` uses `FlatCompat` wrapper for Next 15 compatibility
 - **Note**: Old flat config syntax (ESLint 9) incompatible with Next 16's new exports
 
-### Important: firebase-admin 13.7.0
+### Important: firebase-admin 14.7.0
 - **Reason**: Supports Application Default Credentials (Cloud Run automatic auth)
+- **Node**: 14.x requires Node 22 or newer. This app and the deploy workflow already pin Node 22
 - **Current Code**: `firebaseAdmin.ts` falls back to ADC when `FIREBASE_SERVICE_ACCOUNT_KEY` env var is missing
-- **Local Dev**: Uses service account key from `.env.local`
-- **Cloud Run**: Uses built-in service account credentials automatically
+- **Local Dev**: Uses service account key from `.env.local` when that variable is set
+- **Cloud Run**: Uses built-in service account credentials automatically, still targeting `NEXT_PUBLIC_FIREBASE_PROJECT_ID`
 
 ## Key Design Decisions
 
