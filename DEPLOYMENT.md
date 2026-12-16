@@ -54,13 +54,14 @@ The project uses GitHub Actions to automatically deploy to Firebase Hosting and 
 ### ADC Fallback (firebaseAdmin.ts)
 ```typescript
 const serviceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
+const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
 const config = serviceAccountJson
   ? { credential: cert(JSON.parse(serviceAccountJson)) }
-  : {};
+  : { projectId };
 return initializeApp(config, ADMIN_APP_NAME);
 ```
 - If env var is **present** (local dev): Uses explicit service account
-- If env var is **missing** (Cloud Run): Uses ADC (automatic)
+- If env var is **missing** (Cloud Run, or local without a key): Uses ADC, but still targets `NEXT_PUBLIC_FIREBASE_PROJECT_ID`. Without that project id, a machine logged into another Google project will query the wrong Firestore database.
 - Prevents "missing env var" crashes on startup
 
 ### Firebase Service Account Permissions

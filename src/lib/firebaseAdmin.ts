@@ -11,9 +11,10 @@ const getOrInitAdminApp = () => {
     return getApp(ADMIN_APP_NAME);
   } catch {
     const serviceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
+    const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
     const config = serviceAccountJson
       ? { credential: cert(JSON.parse(serviceAccountJson)) }
-      : {};
+      : { projectId };
     return initializeApp(config, ADMIN_APP_NAME);
   }
 };
