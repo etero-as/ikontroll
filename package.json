@@ -31,7 +31,7 @@
     "fabric": "7.4.0",
     "firebase": "^12.19.0",
     "firebase-admin": "^13.10.0",
-    "lucide-react": "^0.577.0",
+    "lucide-react": "^1.93.0",
     "markdown-it": "14.3.4",
     "next": "15.5.29",
     "pdf-lib": "^1.17.1",
