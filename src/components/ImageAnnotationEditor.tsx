@@ -48,6 +48,9 @@ interface ImageLayout {
   x: number; y: number; w: number; h: number;
 }
 
+/** Fabric 7 defaults the origin to the center. This editor treats left/top as the top-left corner. */
+const TOP_LEFT_ORIGIN = { originX: 'left' as const, originY: 'top' as const };
+
 function toNorm(cx: number, cy: number, L: ImageLayout) {
   return { nx: Math.max(0, Math.min(1, (cx - L.x) / L.w)), ny: Math.max(0, Math.min(1, (cy - L.y) / L.h)) };
 }
@@ -69,12 +72,14 @@ function loadShapes(shapes: AnnotationShape[], L: ImageLayout, fc: fabric.Canvas
     switch (s.type) {
       case 'arrow':
         obj = new fabric.Line([x1, y1, x2, y2], {
+          ...TOP_LEFT_ORIGIN,
           stroke: s.color, strokeWidth: sw, strokeLineCap: 'round', fill: '',
         });
         break;
       case 'circle': {
         const r = Math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2);
         obj = new fabric.Circle({
+          ...TOP_LEFT_ORIGIN,
           left: x1 - r, top: y1 - r, radius: r,
           stroke: s.color, strokeWidth: sw, fill: s.fill || '',
         });
@@ -82,6 +87,7 @@ function loadShapes(shapes: AnnotationShape[], L: ImageLayout, fc: fabric.Canvas
       }
       case 'rect':
         obj = new fabric.Rect({
+          ...TOP_LEFT_ORIGIN,
           left: Math.min(x1, x2), top: Math.min(y1, y2),
           width: Math.abs(x2 - x1), height: Math.abs(y2 - y1),
           stroke: s.color, strokeWidth: sw, fill: s.fill || '',
@@ -95,6 +101,7 @@ function loadShapes(shapes: AnnotationShape[], L: ImageLayout, fc: fabric.Canvas
             return String(cnt % 2 === 0 ? L.x + v * L.w : L.y + v * L.h);
           });
           obj = new fabric.Path(scaled, {
+            ...TOP_LEFT_ORIGIN,
             stroke: s.color, strokeWidth: sw, fill: '',
             strokeLineCap: 'round', strokeLineJoin: 'round',
           });
@@ -103,6 +110,7 @@ function loadShapes(shapes: AnnotationShape[], L: ImageLayout, fc: fabric.Canvas
       case 'text': {
         const fs = (s.fontSize ?? 0.03) * Math.min(L.w, L.h);
         obj = new fabric.IText(s.text || 'Text', {
+          ...TOP_LEFT_ORIGIN,
           left: x1, top: y1, fill: s.fill || s.color, fontSize: fs, fontFamily: 'Inter, sans-serif',
         });
         break;
@@ -232,7 +240,7 @@ export default function ImageAnnotationEditor({ imageUrl, initialAnnotations, on
     const fc = fcRef.current;
     if (!fc) return '{"objects":[]}';
     const objs = fc.getObjects().filter(o => !(o as FabricMeta).excludeFromExport);
-    return JSON.stringify(objs.map(o => o.toObject()));
+    return JSON.stringify(objs.map(o => o.toObject(['__shapeType', '__shapeId'])));
   }, []);
 
   /** Restore user objects from serialized JSON, keeping background image. */
@@ -323,6 +331,7 @@ export default function ImageAnnotationEditor({ imageUrl, initialAnnotations, on
       layoutRef.current = L;
 
       const bgImg = new fabric.FabricImage(imgEl, {
+        ...TOP_LEFT_ORIGIN,
         left: L.x, top: L.y, scaleX: scale, scaleY: scale,
         selectable: false, evented: false, excludeFromExport: true,
       });
@@ -350,6 +359,7 @@ export default function ImageAnnotationEditor({ imageUrl, initialAnnotations, on
         const pointer = fc.getScenePoint(opt.e);
         pushState();
         const text = new fabric.IText(et.defaultText, {
+          ...TOP_LEFT_ORIGIN,
           left: pointer.x, top: pointer.y, fill: colorRef.current,
           fontSize: swRef.current * 5 + 12, fontFamily: 'Inter, sans-serif',
         });
@@ -381,12 +391,12 @@ export default function ImageAnnotationEditor({ imageUrl, initialAnnotations, on
       const sw = swRef.current;
       const col = colorRef.current;
       if (currentTool === 'arrow') {
-        prev = new fabric.Line([sx, sy, p.x, p.y], { stroke: col, strokeWidth: sw, strokeLineCap: 'round', fill: '', selectable: false, evented: false });
+        prev = new fabric.Line([sx, sy, p.x, p.y], { ...TOP_LEFT_ORIGIN, stroke: col, strokeWidth: sw, strokeLineCap: 'round', fill: '', selectable: false, evented: false });
       } else if (currentTool === 'circle') {
         const r = Math.sqrt((p.x - sx) ** 2 + (p.y - sy) ** 2);
-        prev = new fabric.Circle({ left: sx - r, top: sy - r, radius: r, stroke: col, strokeWidth: sw, fill: '', selectable: false, evented: false });
+        prev = new fabric.Circle({ ...TOP_LEFT_ORIGIN, left: sx - r, top: sy - r, radius: r, stroke: col, strokeWidth: sw, fill: '', selectable: false, evented: false });
       } else {
-        prev = new fabric.Rect({ left: Math.min(sx, p.x), top: Math.min(sy, p.y), width: Math.abs(p.x - sx), height: Math.abs(p.y - sy), stroke: col, strokeWidth: sw, fill: '', selectable: false, evented: false });
+        prev = new fabric.Rect({ ...TOP_LEFT_ORIGIN, left: Math.min(sx, p.x), top: Math.min(sy, p.y), width: Math.abs(p.x - sx), height: Math.abs(p.y - sy), stroke: col, strokeWidth: sw, fill: '', selectable: false, evented: false });
       }
       previewObj.current = prev;
       fc.add(prev);
@@ -411,12 +421,12 @@ export default function ImageAnnotationEditor({ imageUrl, initialAnnotations, on
       const col = colorRef.current;
       let obj: fabric.FabricObject;
       if (currentTool === 'arrow') {
-        obj = new fabric.Line([sx, sy, p.x, p.y], { stroke: col, strokeWidth: sw, strokeLineCap: 'round', fill: '' });
+        obj = new fabric.Line([sx, sy, p.x, p.y], { ...TOP_LEFT_ORIGIN, stroke: col, strokeWidth: sw, strokeLineCap: 'round', fill: '' });
       } else if (currentTool === 'circle') {
         const r = Math.sqrt((p.x - sx) ** 2 + (p.y - sy) ** 2);
-        obj = new fabric.Circle({ left: sx - r, top: sy - r, radius: r, stroke: col, strokeWidth: sw, fill: '' });
+        obj = new fabric.Circle({ ...TOP_LEFT_ORIGIN, left: sx - r, top: sy - r, radius: r, stroke: col, strokeWidth: sw, fill: '' });
       } else {
-        obj = new fabric.Rect({ left: Math.min(sx, p.x), top: Math.min(sy, p.y), width: Math.abs(p.x - sx), height: Math.abs(p.y - sy), stroke: col, strokeWidth: sw, fill: '' });
+        obj = new fabric.Rect({ ...TOP_LEFT_ORIGIN, left: Math.min(sx, p.x), top: Math.min(sy, p.y), width: Math.abs(p.x - sx), height: Math.abs(p.y - sy), stroke: col, strokeWidth: sw, fill: '' });
       }
       (obj as FabricMeta).__shapeType = currentTool;
       (obj as FabricMeta).__shapeId = generateId();

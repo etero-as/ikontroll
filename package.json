@@ -28,7 +28,7 @@
     "@types/markdown-it": "14.2.0",
     "acorn": "8.19.2",
     "canvas-confetti": "^1.9.4",
-    "fabric": "6.9.1",
+    "fabric": "7.4.0",
     "firebase": "^12.19.0",
     "firebase-admin": "^13.10.0",
     "lucide-react": "^0.577.0",
