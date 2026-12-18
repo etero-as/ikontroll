@@ -1,12 +1,49 @@
 rules_version = '2';
 
-// Client access is limited to company admins.
-// Admin membership is users/{uid}.companyIds[i] == { companyId, roles: ['admin', ...] }.
-// Rules cannot loop, so the first 16 memberships are checked. A plain company id
-// string (customer login) is not an admin. Learner pages keep working: they use
-// download URLs, which carry a token and do not go through these rules.
+// A system owner is a user with roles: ['admin'] on any companyIds entry.
+// That is the same check as isSystemOwner in the app. System owners can read
+// and write every object. Other company admins stay limited to their company.
+// Rules cannot loop, so the first 16 memberships are checked. A plain company
+// id string is not an admin.
 service firebase.storage {
   match /b/{bucket}/o {
+    function isSystemOwner() {
+      return request.auth != null && hasAdminRole();
+    }
+
+    function hasAdminRole() {
+      let ids = firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.get('companyIds', []);
+      return ids is list && (
+        isAdminRoleAt(ids, 0)
+        || isAdminRoleAt(ids, 1)
+        || isAdminRoleAt(ids, 2)
+        || isAdminRoleAt(ids, 3)
+        || isAdminRoleAt(ids, 4)
+        || isAdminRoleAt(ids, 5)
+        || isAdminRoleAt(ids, 6)
+        || isAdminRoleAt(ids, 7)
+        || isAdminRoleAt(ids, 8)
+        || isAdminRoleAt(ids, 9)
+        || isAdminRoleAt(ids, 10)
+        || isAdminRoleAt(ids, 11)
+        || isAdminRoleAt(ids, 12)
+        || isAdminRoleAt(ids, 13)
+        || isAdminRoleAt(ids, 14)
+        || isAdminRoleAt(ids, 15)
+      );
+    }
+
+    function isAdminRoleAt(ids, index) {
+      return ids.size() > index
+        && ids[index] is map
+        && ids[index].get('roles', []) is list
+        && ids[index].get('roles', []).hasAny(['admin']);
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if isSystemOwner();
+    }
+
     function isCompanyAdmin(companyId) {
       return request.auth != null
         && companyId is string
