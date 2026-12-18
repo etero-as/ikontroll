@@ -1,4 +1,7 @@
 {
+  "firestore": {
+    "rules": "firestore.rules"
+  },
   "storage": [
     {
       "bucket": "internkontroll-8e12a.firebasestorage.app",

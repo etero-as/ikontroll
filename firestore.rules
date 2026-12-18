@@ -1,0 +1,52 @@
+rules_version = '2';
+
+// Signed-in users can read and write the collections the app uses in the browser.
+// The Admin SDK does not use these rules. Magic links and course invites stay
+// server-only, because a client read of either one can sign someone in.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    match /magicLinks/{code} {
+      allow read, write: if false;
+    }
+
+    match /courseInvites/{code} {
+      allow read, write: if false;
+    }
+
+    match /users/{userId} {
+      allow read, write: if signedIn();
+
+      match /courseProgress/{courseId} {
+        allow read, write: if signedIn();
+      }
+
+      match /courseCompletions/{completionId} {
+        allow read, write: if false;
+      }
+    }
+
+    match /customers/{customerId} {
+      allow read, write: if signedIn();
+    }
+
+    match /courses/{courseId} {
+      allow read, write: if signedIn();
+
+      match /modules/{moduleId} {
+        allow read, write: if signedIn();
+      }
+    }
+
+    match /diplomaTemplates/{companyId} {
+      allow read, write: if signedIn();
+    }
+
+    match /companyMedia/{mediaId} {
+      allow read, write: if signedIn();
+    }
+  }
+}
