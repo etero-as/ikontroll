@@ -43,9 +43,12 @@ jobs:
       # Storage rules are omitted here. Publishing them calls the Firebase Rules
       # API, and this service account is denied that. Grant it roles/firebaserules.admin,
       # then deploy storage with: firebase deploy --only storage
+      # firebase-frameworks 0.11.8 still declares firebase-admin 11–13 as a peer.
+      # The app is on firebase-admin 14, so the Hosting install needs legacy peer resolution.
       - name: Deploy to Firebase
         env:
           FIREBASE_CLI_EXPERIMENTS: webframeworks
           FIREBASE_SERVICE_ACCOUNT_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_KEY }}
+          NPM_CONFIG_LEGACY_PEER_DEPS: true
         run: firebase deploy --only hosting --project internkontroll-8e12a --non-interactive
 
